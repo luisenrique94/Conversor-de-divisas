@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CambioClaro: conversor de monedas en tiempo real con API REST externa, respaldo JSON local e historial en el navegador.">
+  <title>CambioClaro — Conversor de monedas</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/img/logo.svg">
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img class="brand-logo" src="./assets/img/logo.svg" alt="Logotipo de CambioClaro" width="38" height="38">
+        <div class="brand-text">
+          <span class="brand-name">CambioClaro</span>
+          <span class="brand-tagline">Conversor de divisas en tiempo real</span>
+        </div>
+      </div>
+
+      <div id="header-status" class="status-pill status-pill--loading" role="status" aria-live="polite">
+        <svg class="status-icon" id="header-status-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 18a4 4 0 0 1-.8-7.92A5.5 5.5 0 0 1 16.9 9a4.5 4.5 0 0 1 1.1 8.86" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 12v6m-2.5-2.5L12 18l2.5-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="header-status-text">Conectando con la API...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero" aria-labelledby="page-title">
+      <h1 id="page-title" class="hero-title">Conversor de monedas</h1>
+      <p class="hero-subtitle">
+        Introduce una cantidad y elige las divisas. El cálculo se actualiza al instante con
+        tasas de cambio externas y respaldo JSON local ante fallos de red.
+      </p>
+    </section>
+
+    <div class="workspace-grid">
+      <div class="primary-column">
+        <section class="card converter-card" aria-label="Formulario de conversión de monedas">
+          <form id="converter-form" class="converter-form" novalidate>
+            <fieldset class="currency-panel currency-panel--origin">
+              <legend class="visually-hidden">Moneda y cantidad de origen</legend>
+              <div class="panel-grid">
+                <div class="field-group">
+                  <label class="field-label" for="amount-input">Cantidad de origen</label>
+                  <input
+                    id="amount-input"
+                    class="amount-input"
+                    name="amount"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    value="100"
+                    placeholder="0.00"
+                    aria-describedby="amount-error"
+                  >
+                  <p id="amount-error" class="field-error" role="alert" hidden></p>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="from-currency">Moneda de origen</label>
+                  <div class="select-wrapper">
+                    <select id="from-currency" class="currency-select" name="fromCurrency"></select>
+                    <svg class="select-chevron" viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M5.5 7.75L10 12.25l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="quick-amounts" role="group" aria-label="Importes rápidos">
+                <span class="quick-amounts-label">Importes rápidos:</span>
+                <button type="button" class="quick-chip" data-amount="10">10</button>
+                <button type="button" class="quick-chip is-active" data-amount="100">100</button>
+                <button type="button" class="quick-chip" data-amount="500">500</button>
+                <button type="button" class="quick-chip" data-amount="1000">1,000</button>
+              </div>
+            </fieldset>
+
+            <div class="swap-divider">
+              <span class="swap-line" aria-hidden="true"></span>
+              <button
+                type="button"
+                id="swap-currencies"
+                class="swap-button"
+                aria-label="Intercambiar moneda de origen y destino"
+                title="Intercambiar monedas"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 7v11m0 0l-3.5-3.5M8 18l3.5-3.5M16 17V6m0 0l-3.5 3.5M16 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <span class="swap-line" aria-hidden="true"></span>
+            </div>
+
+            <fieldset class="currency-panel currency-panel--target">
+              <legend class="visually-hidden">Valor convertido y moneda de destino</legend>
+              <div class="panel-grid">
+                <div class="field-group">
+                  <label class="field-label" for="converted-output">Valor convertido</label>
+                  <div class="result-box" id="result-box">
+                    <output id="converted-output" class="result-value" for="amount-input from-currency to-currency" aria-live="polite">—</output>
+                    <span id="converted-code" class="result-code">USD</span>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="to-currency">Moneda de destino</label>
+                  <div class="select-wrapper">
+                    <select id="to-currency" class="currency-select" name="toCurrency"></select>
+                    <svg class="select-chevron" viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M5.5 7.75L10 12.25l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rate-summary">
+                <span id="direct-rate" class="rate-text">—</span>
+                <span id="inverse-rate" class="rate-text">—</span>
+              </div>
+            </fieldset>
+
+            <div id="converter-loading" class="converter-loading" role="status" aria-live="polite" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Actualizando tasas de cambio en tiempo real...</span>
+            </div>
+          </form>
+        </section>
+
+        <section class="card history-card" aria-label="Historial de conversiones recientes">
+          <details id="history-details" class="history-details">
+            <summary class="history-summary">
+              <div class="history-summary-info">
+                <div class="history-title-row">
+                  <h2 class="card-title">Historial de conversiones recientes</h2>
+                  <span id="history-count" class="history-count">0/10</span>
+                </div>
+                <p class="card-subtitle">Haz clic para desplegar y reutilizar las últimas 10 conversiones</p>
+              </div>
+              <span class="history-chevron-box" aria-hidden="true">
+                <svg class="history-chevron" viewBox="0 0 20 20">
+                  <path d="M5.5 7.75L10 12.25l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </summary>
+
+            <div class="history-body">
+              <div class="history-toolbar">
+                <p class="history-hint">Haz clic en un registro para reutilizar la conversión</p>
+                <button type="button" id="clear-history" class="btn-secondary btn-small">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M4.5 6h11M8 6V4.5h4V6m-5.5 0l.7 9.5a1 1 0 0 0 1 .9h3.6a1 1 0 0 0 1-.9L13.5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>Limpiar</span>
+                </button>
+              </div>
+
+              <div id="history-confirm" class="inline-feedback inline-feedback--warning" role="alert" hidden>
+                <span>¿Seguro que deseas borrar las conversiones guardadas?</span>
+                <div class="inline-feedback-actions">
+                  <button type="button" id="confirm-clear-history" class="btn-danger btn-small">Sí, limpiar</button>
+                  <button type="button" id="cancel-clear-history" class="btn-secondary btn-small">Cancelar</button>
+                </div>
+              </div>
+
+              <p id="history-feedback" class="inline-feedback inline-feedback--success" role="status" hidden></p>
+
+              <ul id="history-list" class="history-list"></ul>
+              <p id="history-empty" class="history-empty">Aún no hay conversiones registradas. Realiza un cambio para guardarlo aquí.</p>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <aside class="secondary-column" aria-label="Información de tasas y tendencias">
+        <section class="card source-card" aria-labelledby="source-title">
+          <div class="card-header">
+            <div>
+              <h2 id="source-title" class="card-title">Fuente de tasas</h2>
+              <p class="card-subtitle">Actualización automática en cada petición</p>
+            </div>
+            <button type="button" id="refresh-rates" class="btn-secondary">
+              <svg class="refresh-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M16 10a6 6 0 1 1-1.76-4.24L16 7.5M16 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="refresh-label">Actualizar</span>
+            </button>
+          </div>
+
+          <dl class="source-meta">
+            <div class="meta-row">
+              <dt class="meta-key">Origen activo</dt>
+              <dd id="active-origin" class="meta-value">cdn.moneyconvert.net</dd>
+            </div>
+            <div class="meta-row">
+              <dt class="meta-key">Última petición</dt>
+              <dd id="last-updated" class="meta-value">—</dd>
+            </div>
+            <div class="meta-row">
+              <dt class="meta-key">Respaldo offline</dt>
+              <dd class="meta-value">rates-fallback.json</dd>
+            </div>
+          </dl>
+
+          <p id="source-feedback" class="source-feedback" role="status" aria-live="polite" hidden></p>
+
+          <div class="simulate-row">
+            <label class="toggle-control" for="simulate-offline">
+              <input id="simulate-offline" class="toggle-input" type="checkbox">
+              <span class="toggle-track" aria-hidden="true">
+                <span class="toggle-thumb"></span>
+              </span>
+              <span class="toggle-label">Simular fallo de red (probar JSON local)</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card popular-card" aria-labelledby="popular-title">
+          <div class="card-header card-header--stacked">
+            <h2 id="popular-title" class="card-title">Tasas populares</h2>
+            <p id="popular-subtitle" class="card-subtitle">Equivalencia directa para 1 EUR</p>
+          </div>
+          <div id="popular-rates-list" class="popular-list"></div>
+        </section>
+
+        <section class="card trend-card" aria-labelledby="trend-title">
+          <div class="card-header card-header--trend">
+            <div>
+              <h2 id="trend-title" class="card-title">Evolución de tasas</h2>
+              <p id="trend-subtitle" class="card-subtitle">Tendencia 1 EUR → USD</p>
+            </div>
+            <div class="timeframe-group" role="group" aria-label="Periodo del gráfico">
+              <button type="button" class="timeframe-btn" data-days="7">7D</button>
+              <button type="button" class="timeframe-btn is-active" data-days="30">30D</button>
+              <button type="button" class="timeframe-btn" data-days="90">90D</button>
+            </div>
+          </div>
+
+          <div class="trend-stats">
+            <div class="trend-stat">
+              <span class="trend-stat-label">Mínimo</span>
+              <span id="trend-min" class="trend-stat-value">—</span>
+            </div>
+            <div class="trend-stat">
+              <span class="trend-stat-label">Máximo</span>
+              <span id="trend-max" class="trend-stat-value">—</span>
+            </div>
+            <div class="trend-stat trend-stat--right">
+              <span class="trend-stat-label">Variación</span>
+              <span id="trend-change" class="trend-stat-badge">—</span>
+            </div>
+          </div>
+
+          <figure class="chart-figure">
+            <div class="chart-container">
+              <svg id="trend-chart" class="trend-svg" viewBox="0 0 360 150" role="img" aria-label="Gráfico de evolución referencial de la tasa de cambio"></svg>
+            </div>
+            <figcaption class="chart-caption">
+              <div class="chart-axis-labels">
+                <span id="trend-start-date">—</span>
+                <span id="trend-end-label" class="chart-end-label">—</span>
+              </div>
+              <p class="chart-note">Tendencia referencial generada a partir de la tasa actual disponible.</p>
+            </figcaption>
+          </figure>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>CambioClaro · Datos en vivo desde <span>cdn.moneyconvert.net</span> con respaldo local en <code>rates-fallback.json</code>.</p>
+    </div>
+  </footer>
+
+  <script src="./assets/js/currencies.js" defer></script>
+  <script src="./assets/js/app.js" defer></script>
+</body>
+</html>
